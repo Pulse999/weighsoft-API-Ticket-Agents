@@ -1,0 +1,30 @@
+{
+  "name": "weighsoft-api-ticket-agents",
+  "version": "1.0.0",
+  "description": "[![Secret Scanning](https://img.shields.io/badge/security-Gitleaks%20configured-success)](#security-and-safeguards)\r [![Repository](https://img.shields.io/badge/repository-private-blue)](#project-overview)\r [![Project Status](https://img.shields.io/badge/status-design%20and%20development%20in%20progress-orange)](#project-status)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pulse999/weighsoft-API-Ticket-Agents.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Pulse999/weighsoft-API-Ticket-Agents/issues"
+  },
+  "homepage": "https://github.com/Pulse999/weighsoft-API-Ticket-Agents#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  },
+  "type": "module"
+}
