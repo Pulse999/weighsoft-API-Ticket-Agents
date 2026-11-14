@@ -1,10 +1,11 @@
+
 import {
   createTicket,
   getAllTickets,
   getTicketById
 } from "../services/ticketService.js";
 
-export function createNewTicket(req, res, next) {
+export async function createNewTicket(req, res, next) {
   try {
     const { grossWeight, tareWeight } = req.body;
 
@@ -31,7 +32,7 @@ export function createNewTicket(req, res, next) {
       });
     }
 
-    const ticket = createTicket(grossWeight, tareWeight);
+    const ticket = await createTicket(grossWeight, tareWeight);
 
     return res.status(201).json(ticket);
   } catch (error) {
@@ -39,26 +40,36 @@ export function createNewTicket(req, res, next) {
   }
 }
 
-export function getTickets(req, res) {
-  res.status(200).json(getAllTickets());
+export async function getTickets(req, res, next) {
+  try {
+    const tickets = await getAllTickets();
+
+    return res.status(200).json(tickets);
+  } catch (error) {
+    next(error);
+  }
 }
 
-export function getTicket(req, res) {
-  const id = Number(req.params.id);
+export async function getTicket(req, res, next) {
+  try {
+    const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-      error: "Ticket ID must be a positive integer."
-    });
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        error: "Ticket ID must be a positive integer."
+      });
+    }
+
+    const ticket = await getTicketById(id);
+
+    if (!ticket) {
+      return res.status(404).json({
+        error: "Ticket not found."
+      });
+    }
+
+    return res.status(200).json(ticket);
+  } catch (error) {
+    next(error);
   }
-
-  const ticket = getTicketById(id);
-
-  if (!ticket) {
-    return res.status(404).json({
-      error: "Ticket not found."
-    });
-  }
-
-  res.status(200).json(ticket);
 }
