@@ -1,29 +1,52 @@
-let tickets = [];
-let nextId = 1;
 
-export function createTicket(grossWeight, tareWeight) {
-  const ticket = {
-    id: nextId++,
-    grossWeight,
-    tareWeight,
-    netWeight: grossWeight - tareWeight,
-    createdAt: new Date().toISOString()
-  };
+import { pool } from "../config/database.js";
 
-  tickets.push(ticket);
+export async function createTicket(grossWeight, tareWeight) {
+  const netWeight = grossWeight - tareWeight;
 
-  return ticket;
+  const result = await pool.query(
+    `INSERT INTO weigh_tickets
+      (gross_weight, tare_weight, net_weight)
+     VALUES ($1, $2, $3)
+     RETURNING
+       id,
+       gross_weight AS "grossWeight",
+       tare_weight AS "tareWeight",
+       net_weight AS "netWeight",
+       created_at AS "createdAt"`,
+    [grossWeight, tareWeight, netWeight]
+  );
+
+  return result.rows[0];
 }
 
-export function getAllTickets() {
-  return tickets;
+export async function getAllTickets() {
+  const result = await pool.query(
+    `SELECT
+       id,
+       gross_weight AS "grossWeight",
+       tare_weight AS "tareWeight",
+       net_weight AS "netWeight",
+       created_at AS "createdAt"
+     FROM weigh_tickets
+     ORDER BY id ASC`
+  );
+
+  return result.rows;
 }
 
-export function getTicketById(id) {
-  return tickets.find(ticket => ticket.id === id);
-}
+export async function getTicketById(id) {
+  const result = await pool.query(
+    `SELECT
+       id,
+       gross_weight AS "grossWeight",
+       tare_weight AS "tareWeight",
+       net_weight AS "netWeight",
+       created_at AS "createdAt"
+     FROM weigh_tickets
+     WHERE id = $1`,
+    [id]
+  );
 
-export function resetTickets() {
-  tickets = [];
-  nextId = 1;
+  return result.rows[0];
 }
