@@ -21,7 +21,8 @@
   "homepage": "https://github.com/Pulse999/weighsoft-API-Ticket-Agents#readme",
   "dependencies": {
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "supertest": "^7.3.2"
