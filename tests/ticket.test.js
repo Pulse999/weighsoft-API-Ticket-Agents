@@ -82,4 +82,42 @@ describe("Weigh Ticket API", () => {
 
     assert.equal(response.status, 404);
   });
+
+
+it("should reject missing weight fields", async () => {
+  const response = await request(app)
+    .post("/tickets")
+    .send({ grossWeight: 15000 });
+
+  assert.equal(response.status, 400);
+});
+
+it("should reject zero gross weight", async () => {
+  const response = await request(app)
+    .post("/tickets")
+    .send({
+      grossWeight: 0,
+      tareWeight: 0
+    });
+
+  assert.equal(response.status, 400);
+});
+
+it("should reject non-numeric weights", async () => {
+  const response = await request(app)
+    .post("/tickets")
+    .send({
+      grossWeight: "fifteen thousand",
+      tareWeight: 5000
+    });
+
+  assert.equal(response.status, 400);
+});
+
+it("should reject invalid ticket IDs", async () => {
+  const response = await request(app).get("/tickets/abc");
+
+  assert.equal(response.status, 400);
+});
+
 });
