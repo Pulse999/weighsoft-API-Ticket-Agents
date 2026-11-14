@@ -22,3 +22,8 @@ export function getAllTickets() {
 export function getTicketById(id) {
   return tickets.find(ticket => ticket.id === id);
 }
+
+export function resetTickets() {
+  tickets = [];
+  nextId = 1;
+}
