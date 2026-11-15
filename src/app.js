@@ -1,3 +1,4 @@
+
 import express from "express";
 import ticketRoutes from "./routes/ticketRoutes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
@@ -17,7 +18,7 @@ app.use("/tickets", ticketRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
-    error: "Route not found.⛓️‍💥"
+    error: "Route not found."
   });
 });
 
