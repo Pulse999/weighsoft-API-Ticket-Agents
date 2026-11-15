@@ -1,14 +1,17 @@
 
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import app from "../src/app.js";
+import { pool } from "../src/config/database.js";
 
 describe("Weigh Ticket API", () => {
   beforeEach(async () => {
-    // Reset ticket data before each test.
-    const { resetTickets } = await import("../src/services/ticketService.js");
-    resetTickets();
+    await pool.query("TRUNCATE TABLE weigh_tickets RESTART IDENTITY");
+  });
+
+  after(async () => {
+    await pool.end();
   });
 
   it("GET /health should return healthy status", async () => {
@@ -27,9 +30,9 @@ describe("Weigh Ticket API", () => {
       });
 
     assert.equal(response.status, 201);
-    assert.equal(response.body.grossWeight, 15000);
-    assert.equal(response.body.tareWeight, 5000);
-    assert.equal(response.body.netWeight, 10000);
+    assert.equal(Number(response.body.grossWeight), 15000);
+    assert.equal(Number(response.body.tareWeight), 5000);
+    assert.equal(Number(response.body.netWeight), 10000);
   });
 
   it("POST /tickets should reject negative weights", async () => {
@@ -57,7 +60,10 @@ describe("Weigh Ticket API", () => {
   it("GET /tickets should return all tickets", async () => {
     await request(app)
       .post("/tickets")
-      .send({ grossWeight: 15000, tareWeight: 5000 });
+      .send({
+        grossWeight: 15000,
+        tareWeight: 5000
+      });
 
     const response = await request(app).get("/tickets");
 
@@ -68,13 +74,16 @@ describe("Weigh Ticket API", () => {
   it("GET /tickets/:id should return a ticket", async () => {
     const created = await request(app)
       .post("/tickets")
-      .send({ grossWeight: 15000, tareWeight: 5000 });
+      .send({
+        grossWeight: 15000,
+        tareWeight: 5000
+      });
 
     const response = await request(app)
       .get(`/tickets/${created.body.id}`);
 
     assert.equal(response.status, 200);
-    assert.equal(response.body.netWeight, 10000);
+    assert.equal(Number(response.body.netWeight), 10000);
   });
 
   it("GET /tickets/:id should return 404 for missing ticket", async () => {
@@ -83,41 +92,39 @@ describe("Weigh Ticket API", () => {
     assert.equal(response.status, 404);
   });
 
+  it("should reject missing weight fields", async () => {
+    const response = await request(app)
+      .post("/tickets")
+      .send({ grossWeight: 15000 });
 
-it("should reject missing weight fields", async () => {
-  const response = await request(app)
-    .post("/tickets")
-    .send({ grossWeight: 15000 });
+    assert.equal(response.status, 400);
+  });
 
-  assert.equal(response.status, 400);
-});
+  it("should reject zero gross weight", async () => {
+    const response = await request(app)
+      .post("/tickets")
+      .send({
+        grossWeight: 0,
+        tareWeight: 0
+      });
 
-it("should reject zero gross weight", async () => {
-  const response = await request(app)
-    .post("/tickets")
-    .send({
-      grossWeight: 0,
-      tareWeight: 0
-    });
+    assert.equal(response.status, 400);
+  });
 
-  assert.equal(response.status, 400);
-});
+  it("should reject non-numeric weights", async () => {
+    const response = await request(app)
+      .post("/tickets")
+      .send({
+        grossWeight: "fifteen thousand",
+        tareWeight: 5000
+      });
 
-it("should reject non-numeric weights", async () => {
-  const response = await request(app)
-    .post("/tickets")
-    .send({
-      grossWeight: "fifteen thousand",
-      tareWeight: 5000
-    });
+    assert.equal(response.status, 400);
+  });
 
-  assert.equal(response.status, 400);
-});
+  it("should reject invalid ticket IDs", async () => {
+    const response = await request(app).get("/tickets/abc");
 
-it("should reject invalid ticket IDs", async () => {
-  const response = await request(app).get("/tickets/abc");
-
-  assert.equal(response.status, 400);
-});
-
+    assert.equal(response.status, 400);
+  });
 });
