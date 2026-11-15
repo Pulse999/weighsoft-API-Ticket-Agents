@@ -1,0 +1,16 @@
+
+{
+  "name": "weighsoft-agentic-orchestrator",
+  "version": "1.0.0",
+  "description": "AI-powered SDLC orchestration service for Weighsoft",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
