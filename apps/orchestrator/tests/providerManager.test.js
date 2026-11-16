@@ -1,4 +1,5 @@
 
+import { config } from "../src/config/env.js";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
@@ -44,6 +45,121 @@ describe("AI Provider Manager", () => {
     assert.equal(result.provider, "Anthropic");
     assert.equal(result.fallbackUsed, true);
     assert.equal(result.primaryError, "OpenAI request failed");
+  });
+
+  it("should retry the primary provider after a rate-limit error", async () => {
+    let primaryCalls = 0;
+    let fallbackCalls = 0;
+
+    const primary = {
+      name: "OpenAI",
+      generate: async () => {
+        primaryCalls++;
+
+        if (primaryCalls === 1) {
+          const error = new Error("Rate limit exceeded");
+          error.status = 429;
+          throw error;
+        }
+
+        return {
+          provider: "OpenAI",
+          content: "Successful response"
+        };
+      }
+    };
+
+    const fallback = {
+      name: "Anthropic",
+      generate: async () => {
+        fallbackCalls++;
+        return {
+          provider: "Anthropic",
+          content: "Fallback response"
+        };
+      }
+    };
+
+    const manager = new ProviderManager({ primary, fallback });
+    const result = await manager.generate("Explain CI/CD.");
+
+    assert.equal(primaryCalls, 2);
+    assert.equal(fallbackCalls, 0);
+    assert.equal(result.provider, "OpenAI");
+    assert.equal(result.fallbackUsed, false);
+  });
+
+  it("should try fallback only after primary retries are exhausted", async () => {
+    let primaryCalls = 0;
+    let fallbackCalls = 0;
+
+    const primary = {
+      name: "OpenAI",
+      generate: async () => {
+        primaryCalls++;
+
+        const error = new Error("Rate limit exceeded");
+        error.status = 429;
+        throw error;
+      }
+    };
+
+    const fallback = {
+      name: "Anthropic",
+      generate: async () => {
+        fallbackCalls++;
+        return {
+          provider: "Anthropic",
+          content: "Fallback response"
+        };
+      }
+    };
+
+    const manager = new ProviderManager({ primary, fallback });
+    const result = await manager.generate("Explain CI/CD.");
+
+    assert.equal(
+      primaryCalls,
+      config.safeguards.maxAgentRetries + 1
+    );
+    assert.equal(fallbackCalls, 1);
+    assert.equal(result.provider, "Anthropic");
+    assert.equal(result.fallbackUsed, true);
+  });
+
+  it("should not retry the primary provider after an authentication error", async () => {
+    let primaryCalls = 0;
+    let fallbackCalls = 0;
+
+    const primary = {
+      name: "OpenAI",
+      generate: async () => {
+        primaryCalls++;
+
+        const error = new Error("Invalid API key");
+        error.status = 401;
+        throw error;
+      }
+    };
+
+    const fallback = {
+      name: "Anthropic",
+      generate: async () => {
+        fallbackCalls++;
+        return {
+          provider: "Anthropic",
+          content: "Fallback response"
+        };
+      }
+    };
+
+    const manager = new ProviderManager({ primary, fallback });
+    const result = await manager.generate("Explain CI/CD.");
+
+    assert.equal(primaryCalls, 1);
+    assert.equal(fallbackCalls, 1);
+    assert.equal(result.provider, "Anthropic");
+    assert.equal(result.fallbackUsed, true);
   });
 
   it("should report failure when both providers fail", async () => {

@@ -1,3 +1,6 @@
+import { config } from "../config/env.js";
+import { retryOperation } from "../utils/retry.js";
+import { isRetryableProviderError } from "./providerErrors.js";
 
 export class ProviderManager {
   constructor({ primary, fallback }) {
@@ -15,29 +18,43 @@ export class ProviderManager {
 
   async generate(prompt, options = {}) {
     try {
-      const result = await this.primary.generate(prompt, options);
+      // Attempt the primary provider, retrying temporary failures.
+      const result = await retryOperation(
+        () => this.primary.generate(prompt, options),
+        {
+          maxRetries: config.safeguards.maxAgentRetries,
+          shouldRetry: isRetryableProviderError,
+        },
+      );
 
       return {
         ...result,
-        fallbackUsed: false
+        fallbackUsed: false,
       };
     } catch (primaryError) {
       console.error(
-        `Primary provider (${this.primary.name}) failed. Trying fallback.`
+        `Primary provider (${this.primary.name}) failed. Trying fallback.`,
       );
 
       try {
-        const result = await this.fallback.generate(prompt, options);
+        // Use the fallback provider if the primary provider fails.
+        const result = await retryOperation(
+          () => this.fallback.generate(prompt, options),
+          {
+            maxRetries: config.safeguards.maxAgentRetries,
+            shouldRetry: isRetryableProviderError,
+          },
+        );
 
         return {
           ...result,
           fallbackUsed: true,
-          primaryError: primaryError.message
+          primaryError: primaryError.message,
         };
       } catch (fallbackError) {
         throw new AggregateError(
           [primaryError, fallbackError],
-          "Both AI providers failed."
+          "Both AI providers failed.",
         );
       }
     }
