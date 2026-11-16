@@ -1,12 +1,16 @@
 
+import { randomUUID } from "node:crypto";
+
 import { assertAgentExecutionEnabled } from "../safeguards/agentGuard.js";
 import { consumeAgentRun } from "../safeguards/budgetLimiter.js";
+import { createAuditLogger } from "../logging/auditLogger.js";
 
 export class AgentExecutor {
   constructor({
     providerManager,
     executionGuard = assertAgentExecutionEnabled,
-    budgetConsumer = consumeAgentRun
+    budgetConsumer = consumeAgentRun,
+    auditLogger = createAuditLogger()
   }) {
     if (
       !providerManager ||
@@ -23,31 +27,69 @@ export class AgentExecutor {
       throw new TypeError("A valid budget consumer is required.");
     }
 
+    if (!auditLogger || typeof auditLogger.log !== "function") {
+      throw new TypeError("A valid audit logger is required.");
+    }
+
     this.providerManager = providerManager;
     this.executionGuard = executionGuard;
     this.budgetConsumer = budgetConsumer;
+    this.auditLogger = auditLogger;
   }
 
   async execute(prompt, options = {}) {
-    // 1. Check whether agent execution is enabled.
     this.executionGuard();
 
-    // 2. Check and consume the execution budget.
     const budget = this.budgetConsumer();
+    const executionId = randomUUID();
+    const startTime = Date.now();
 
-    // 3. Execute through the provider manager.
-    const result = await this.providerManager.generate(
-      prompt,
-      options
-    );
-
-    // 4. Return the response with execution information.
-    return {
-      ...result,
-      execution: {
-        executionCount: budget.executionCount,
-        remainingRuns: budget.remainingRuns
-      }
+    const auditDetails = {
+      executionId,
+      task: options.task ?? "AI generation"
     };
+
+    this.auditLogger.log({
+      ...auditDetails,
+      status: "started"
+    });
+
+    try {
+      const result = await this.providerManager.generate(
+        prompt,
+        options
+      );
+
+      const durationMs = Date.now() - startTime;
+
+      this.auditLogger.log({
+        ...auditDetails,
+        provider: result.provider,
+        fallbackUsed: result.fallbackUsed ?? false,
+        status: "completed",
+        durationMs
+      });
+
+      return {
+        ...result,
+        execution: {
+          executionId,
+          executionCount: budget.executionCount,
+          remainingRuns: budget.remainingRuns,
+          durationMs
+        }
+      };
+    } catch (error) {
+      const durationMs = Date.now() - startTime;
+
+      this.auditLogger.log({
+        ...auditDetails,
+        status: "failed",
+        durationMs,
+        error: error.message
+      });
+
+      throw error;
+    }
   }
 }
