@@ -1,4 +1,4 @@
-
+import { isRetryableProviderError } from "../src/providers/providerErrors.js";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
@@ -74,4 +74,19 @@ describe("Operation timeout utility", () => {
       /Provider request failed/
     );
   });
+});
+
+
+it("should produce a retryable TimeoutError", async () => {
+  await assert.rejects(
+    withTimeout(
+      () => new Promise(() => {}),
+      10
+    ),
+    (error) => {
+      assert.equal(error.name, "TimeoutError");
+      assert.equal(isRetryableProviderError(error), true);
+      return true;
+    }
+  );
 });
