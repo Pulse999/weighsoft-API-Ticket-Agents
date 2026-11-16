@@ -5,6 +5,18 @@ import assert from "node:assert/strict";
 import { AgentExecutor } from "../src/orchestrator/agentExecutor.js";
 import { resetAgentRuns } from "../src/safeguards/budgetLimiter.js";
 
+function createMockAuditLogger() {
+  const events = [];
+
+  return {
+    events,
+    log(event) {
+      events.push(event);
+      return event;
+    }
+  };
+}
+
 describe("Agent Executor", () => {
   beforeEach(() => {
     resetAgentRuns();
@@ -53,9 +65,21 @@ describe("Agent Executor", () => {
     );
   });
 
+  it("should reject an invalid audit logger", () => {
+    assert.throws(
+      () => new AgentExecutor({
+        providerManager: { generate: async () => ({}) },
+        auditLogger: null
+      }),
+      /valid audit logger/
+    );
+  });
+
   it("should execute successfully and return budget information", async () => {
     let providerCalls = 0;
     let budgetCalls = 0;
+
+    const auditLogger = createMockAuditLogger();
 
     const providerManager = {
       generate: async (prompt) => {
@@ -63,7 +87,8 @@ describe("Agent Executor", () => {
 
         return {
           provider: "OpenAI",
-          content: `Response to: ${prompt}`
+          content: `Response to: ${prompt}`,
+          fallbackUsed: false
         };
       }
     };
@@ -71,6 +96,7 @@ describe("Agent Executor", () => {
     const executor = new AgentExecutor({
       providerManager,
       executionGuard: () => {},
+      auditLogger,
       budgetConsumer: () => {
         budgetCalls++;
 
@@ -87,10 +113,17 @@ describe("Agent Executor", () => {
     assert.equal(budgetCalls, 1);
     assert.equal(result.provider, "OpenAI");
     assert.equal(result.content, "Response to: Explain CI/CD.");
-    assert.deepEqual(result.execution, {
-      executionCount: 1,
-      remainingRuns: 9
-    });
+
+    assert.equal(result.execution.executionCount, 1);
+    assert.equal(result.execution.remainingRuns, 9);
+    assert.ok(result.execution.executionId);
+    assert.ok(result.execution.durationMs >= 0);
+
+    assert.equal(auditLogger.events.length, 2);
+    assert.equal(auditLogger.events[0].status, "started");
+    assert.equal(auditLogger.events[1].status, "completed");
+    assert.equal(auditLogger.events[1].provider, "OpenAI");
+    assert.equal(auditLogger.events[1].fallbackUsed, false);
   });
 
   it("should not call the provider when the execution guard rejects", async () => {
@@ -122,8 +155,10 @@ describe("Agent Executor", () => {
     assert.equal(budgetCalls, 0);
   });
 
-  it("should consume budget even when the provider fails", async () => {
+  it("should consume budget and log failure when the provider fails", async () => {
     let budgetCalls = 0;
+
+    const auditLogger = createMockAuditLogger();
 
     const executor = new AgentExecutor({
       providerManager: {
@@ -132,6 +167,7 @@ describe("Agent Executor", () => {
         }
       },
       executionGuard: () => {},
+      auditLogger,
       budgetConsumer: () => {
         budgetCalls++;
 
@@ -148,5 +184,12 @@ describe("Agent Executor", () => {
     );
 
     assert.equal(budgetCalls, 1);
+    assert.equal(auditLogger.events.length, 2);
+    assert.equal(auditLogger.events[0].status, "started");
+    assert.equal(auditLogger.events[1].status, "failed");
+    assert.equal(
+      auditLogger.events[1].error,
+      "Provider unavailable"
+    );
   });
 });
