@@ -59,6 +59,50 @@ export class WorkflowEngine {
     let reviewCycles = 0;
 
     const executePhase = async (phase, input) => {
+      const reviewInstructions =
+        phase === "review"
+          ? `
+You are conducting an independent software engineering review.
+
+Evaluate the previous output against the original requirements.
+
+Check:
+- Functional correctness
+- Security vulnerabilities
+- Missing requirements
+- Input validation
+- Error handling
+- Test coverage
+- Maintainability
+
+You MUST return valid JSON only.
+Do not include Markdown code fences or additional text.
+
+Use exactly this structure when approving:
+
+{
+  "decision": "approved",
+  "feedback": "Explain why the implementation meets the requirements."
+}
+
+If changes are needed, use:
+
+{
+  "decision": "changes_requested",
+  "feedback": "Explain exactly what needs to be improved."
+}
+
+Only approve work that satisfies the requirements.
+          `.trim()
+          : `
+Your task:
+Complete the ${phase} phase.
+
+Provide a clear, structured response.
+Do not execute external actions, modify repositories,
+deploy applications, or expose secrets.
+          `.trim();
+
       const prompt = `
 You are an AI software engineering agent
 working on the Weighsoft Agentic SDLC project.
@@ -71,12 +115,7 @@ ${requirements}
 Previous phase output:
 ${input}
 
-Your task:
-Complete the ${phase} phase.
-
-Provide a clear, structured response.
-Do not execute external actions, modify repositories,
-deploy applications, or expose secrets.
+${reviewInstructions}
       `.trim();
 
       const result = await this.agentExecutor.execute(
