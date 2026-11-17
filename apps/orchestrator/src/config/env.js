@@ -21,6 +21,7 @@ export const config = Object.freeze({
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: getNumber("PORT", 4000),
   agentEnabled: agentEnabled.toLowerCase() === "true",
+  githubToken: process.env.GITHUB_TOKEN ?? "",
 
   providers: {
     openaiApiKey: process.env.OPENAI_API_KEY ?? "",
