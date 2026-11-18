@@ -5,7 +5,9 @@ function getNumber(name, defaultValue, minimum = 1) {
   const value = Number(process.env[name] ?? defaultValue);
 
   if (!Number.isInteger(value) || value < minimum) {
-    throw new Error(`${name} must be an integer of at least ${minimum}.`);
+    throw new Error(
+      `${name} must be an integer of at least ${minimum}.`
+    );
   }
 
   return value;
@@ -21,7 +23,12 @@ export const config = Object.freeze({
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: getNumber("PORT", 4000),
   agentEnabled: agentEnabled.toLowerCase() === "true",
-  githubToken: process.env.GITHUB_TOKEN ?? "",
+
+  github: {
+    token: process.env.GITHUB_TOKEN ?? "",
+    owner: process.env.GITHUB_OWNER ?? "",
+    repo: process.env.GITHUB_REPO ?? ""
+  },
 
   providers: {
     openaiApiKey: process.env.OPENAI_API_KEY ?? "",
