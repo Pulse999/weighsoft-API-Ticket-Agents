@@ -1,4 +1,3 @@
-
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
@@ -24,9 +23,9 @@ function createMockExecutor(responses = {}) {
       }
 
       return {
-        content: response ?? `Completed ${options.task}`
+        content: response ?? `Completed ${options.task}`,
       };
-    }
+    },
   };
 }
 
@@ -35,7 +34,7 @@ describe("SDLC Workflow Engine", () => {
     const executor = createMockExecutor();
 
     const engine = new WorkflowEngine({
-      agentExecutor: executor
+      agentExecutor: executor,
     });
 
     assert.deepEqual(engine.getPhases(), [
@@ -45,37 +44,32 @@ describe("SDLC Workflow Engine", () => {
       "test",
       "review",
       "deploy",
-      "maintain"
+      "maintain",
     ]);
   });
 
   it("should reject empty project requirements", async () => {
     const engine = new WorkflowEngine({
-      agentExecutor: createMockExecutor()
+      agentExecutor: createMockExecutor(),
     });
 
-    await assert.rejects(
-      engine.run(""),
-      /non-empty string/
-    );
+    await assert.rejects(engine.run(""), /non-empty string/);
   });
 
   it("should execute all phases when review and deployment are approved", async () => {
     const executor = createMockExecutor({
       review: JSON.stringify({
         decision: "approved",
-        feedback: "All requirements are satisfied."
-      })
+        feedback: "All requirements are satisfied.",
+      }),
     });
 
     const engine = new WorkflowEngine({
       agentExecutor: executor,
-      approvalGate: async () => true
+      approvalGate: async () => true,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "completed");
     assert.equal(result.history.length, 7);
@@ -90,35 +84,32 @@ describe("SDLC Workflow Engine", () => {
         "test",
         "review",
         "deploy",
-        "maintain"
-      ]
+        "maintain",
+      ],
     );
   });
 
   it("should stop and await approval before deployment", async () => {
     const executor = createMockExecutor({
       review: JSON.stringify({
-        decision: "approved"
-      })
+        decision: "approved",
+        feedback: "The implementation meets the requirements.",
+      }),
     });
 
     const engine = new WorkflowEngine({
       agentExecutor: executor,
-      approvalGate: async () => false
+      approvalGate: async () => false,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "awaiting_approval");
     assert.equal(result.currentPhase, "deploy");
 
     assert.equal(
-      result.history.some(
-        (entry) => entry.phase === "deploy"
-      ),
-      false
+      result.history.some((entry) => entry.phase === "deploy"),
+      false,
     );
   });
 
@@ -127,39 +118,33 @@ describe("SDLC Workflow Engine", () => {
       review: [
         JSON.stringify({
           decision: "changes_requested",
-          feedback: "Add validation for negative weights."
+          feedback: "Add validation for negative weights.",
         }),
         JSON.stringify({
           decision: "approved",
-          feedback: "The changes are satisfactory."
-        })
-      ]
+          feedback: "The changes are satisfactory.",
+        }),
+      ],
     });
 
     const engine = new WorkflowEngine({
       agentExecutor: executor,
-      approvalGate: async () => true
+      approvalGate: async () => true,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "completed");
     assert.equal(result.reviewCycles, 1);
 
     assert.equal(
-      executor.calls.filter(
-        (call) => call.options.task === "build"
-      ).length,
-      2
+      executor.calls.filter((call) => call.options.task === "build").length,
+      2,
     );
 
     assert.equal(
-      executor.calls.filter(
-        (call) => call.options.task === "test"
-      ).length,
-      2
+      executor.calls.filter((call) => call.options.task === "test").length,
+      2,
     );
   });
 
@@ -168,19 +153,17 @@ describe("SDLC Workflow Engine", () => {
       review: [
         JSON.stringify({
           decision: "changes_requested",
-          feedback: "More improvements needed."
-        })
-      ]
+          feedback: "More improvements needed.",
+        }),
+      ],
     });
 
     const engine = new WorkflowEngine({
       agentExecutor: executor,
-      maxReviewCycles: 0
+      maxReviewCycles: 0,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "review_limit_reached");
     assert.equal(result.currentPhase, "review");
@@ -189,16 +172,14 @@ describe("SDLC Workflow Engine", () => {
 
   it("should fail when the review response is invalid JSON", async () => {
     const executor = createMockExecutor({
-      review: "The implementation looks good."
+      review: "The implementation looks good.",
     });
 
     const engine = new WorkflowEngine({
-      agentExecutor: executor
+      agentExecutor: executor,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "failed");
     assert.match(result.error, /valid JSON/);
@@ -206,10 +187,11 @@ describe("SDLC Workflow Engine", () => {
 
   it("should reject an invalid agent executor", () => {
     assert.throws(
-      () => new WorkflowEngine({
-        agentExecutor: {}
-      }),
-      /valid agent executor/
+      () =>
+        new WorkflowEngine({
+          agentExecutor: {},
+        }),
+      /valid agent executor/,
     );
   });
 
@@ -217,47 +199,48 @@ describe("SDLC Workflow Engine", () => {
     const executor = createMockExecutor({
       review: JSON.stringify({
         decision: "approved",
-        feedback: "Requirements satisfied."
-      })
+        feedback: "Requirements satisfied.",
+      }),
     });
 
     const engine = new WorkflowEngine({
       agentExecutor: executor,
-      approvalGate: async () => true
+      approvalGate: async () => true,
     });
 
     await engine.run("Build a Weigh Ticket REST API.");
 
     const reviewCall = executor.calls.find(
-      (call) => call.options.task === "review"
+      (call) => call.options.task === "review",
     );
 
     assert.ok(reviewCall);
-    assert.match(reviewCall.prompt, /valid JSON only/i);
-    assert.match(reviewCall.prompt, /changes_requested/);
+
+    assert.match(reviewCall.options.systemInstructions, /valid JSON only/i);
+
+    assert.match(reviewCall.options.systemInstructions, /changes_requested/);
+
+    assert.match(reviewCall.prompt, /projectRequirements/);
+
+    assert.doesNotMatch(reviewCall.prompt, /valid JSON only/i);
   });
 
   it("should reject an invalid review decision", async () => {
     const executor = createMockExecutor({
       review: JSON.stringify({
         decision: "maybe",
-        feedback: "Unclear review."
-      })
+        feedback: "Unclear review.",
+      }),
     });
 
     const engine = new WorkflowEngine({
-      agentExecutor: executor
+      agentExecutor: executor,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "failed");
-    assert.match(
-      result.error,
-      /Review decision must be/
-    );
+    assert.match(result.error, /Review response must contain/);
   });
 
   it("should pass review feedback into the next build phase", async () => {
@@ -265,35 +248,30 @@ describe("SDLC Workflow Engine", () => {
       review: [
         JSON.stringify({
           decision: "changes_requested",
-          feedback: "Add validation for negative weights."
+          feedback: "Add validation for negative weights.",
         }),
         JSON.stringify({
           decision: "approved",
-          feedback: "Validation is now correct."
-        })
-      ]
+          feedback: "Validation is now correct.",
+        }),
+      ],
     });
 
     const engine = new WorkflowEngine({
       agentExecutor: executor,
-      approvalGate: async () => true
+      approvalGate: async () => true,
     });
 
-    const result = await engine.run(
-      "Build a Weigh Ticket REST API."
-    );
+    const result = await engine.run("Build a Weigh Ticket REST API.");
 
     assert.equal(result.status, "completed");
 
     const buildCalls = executor.calls.filter(
-      (call) => call.options.task === "build"
+      (call) => call.options.task === "build",
     );
 
     assert.equal(buildCalls.length, 2);
 
-    assert.match(
-      buildCalls[1].prompt,
-      /Add validation for negative weights/
-    );
+    assert.match(buildCalls[1].prompt, /Add validation for negative weights/);
   });
 });

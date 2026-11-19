@@ -21,14 +21,28 @@ export class OpenAIProvider extends AIProvider {
       throw new TypeError("Prompt must be a non-empty string.");
     }
 
+    if (
+      options.systemInstructions !== undefined &&
+      (typeof options.systemInstructions !== "string" ||
+        !options.systemInstructions.trim())
+    ) {
+      throw new TypeError("System instructions must be a non-empty string.");
+    }
+
     const model = options.model ?? this.model;
 
     return withTimeout(async (signal) => {
+      const request = {
+        model,
+        input: prompt
+      };
+
+      if (options.systemInstructions) {
+        request.instructions = options.systemInstructions;
+      }
+
       const response = await this.client.responses.create(
-        {
-          model,
-          input: prompt
-        },
+        request,
         { signal }
       );
 

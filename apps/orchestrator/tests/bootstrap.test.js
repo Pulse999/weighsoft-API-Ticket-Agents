@@ -33,7 +33,9 @@ describe("Application Bootstrap", () => {
       executor: 0,
       workflow: 0,
       githubClient: 0,
-      githubService: 0
+      githubService: 0,
+      issueHandler: 0,
+      issueWorkflow: 0
     };
 
     class MockOpenAI {
@@ -76,6 +78,20 @@ describe("Application Bootstrap", () => {
       }
     }
 
+    class MockIssueHandler {
+      constructor(options) {
+        calls.issueHandler++;
+        this.options = options;
+      }
+    }
+
+    class MockIssueWorkflow {
+      constructor(options) {
+        calls.issueWorkflow++;
+        this.options = options;
+      }
+    }
+
     const mockGitHubClient = { rest: {} };
 
     function mockCreateGitHubClient() {
@@ -93,7 +109,9 @@ describe("Application Bootstrap", () => {
         Executor: MockExecutor,
         Workflow: MockWorkflow,
         createGitHubClient: mockCreateGitHubClient,
-        GitHubService: MockGitHubService
+        GitHubService: MockGitHubService,
+        IssueHandlerClass: MockIssueHandler,
+        IssueWorkflowClass: MockIssueWorkflow
       }
     };
   }
@@ -185,7 +203,7 @@ describe("Application Bootstrap", () => {
     assert.equal(result.status.aiProvidersConfigured, false);
   });
 
-  it("should initialize GitHub when all credentials are configured", () => {
+  it("should initialize GitHub and IssueHandler when all credentials are configured", () => {
     const {
       calls,
       dependencies,
@@ -199,21 +217,72 @@ describe("Application Bootstrap", () => {
 
     assert.equal(calls.githubClient, 1);
     assert.equal(calls.githubService, 1);
+    assert.equal(calls.issueHandler, 1);
 
     assert.ok(result.githubRepositoryService);
+    assert.ok(result.issueHandler);
+
     assert.equal(
       result.githubRepositoryService.options.client,
       mockGitHubClient
     );
 
+    assert.equal(
+      result.issueHandler.options.repositoryService,
+      result.githubRepositoryService
+    );
+
     assert.equal(result.status.githubConfigured, true);
+    assert.equal(result.status.issueHandlerConfigured, true);
   });
 
-  it("should skip GitHub when credentials are incomplete", () => {
+  it("should initialize IssueWorkflow with the correct dependencies", () => {
     const { calls, dependencies } = createDependencies();
 
     const result = bootstrap({
       settings: createSettings({
+        openai: "test-openai-key"
+      }),
+      dependencies
+    });
+
+    assert.equal(calls.issueWorkflow, 1);
+    assert.ok(result.issueWorkflow);
+
+    assert.equal(
+      result.issueWorkflow.options.issueHandler,
+      result.issueHandler
+    );
+
+    assert.equal(
+      result.issueWorkflow.options.workflowEngine,
+      result.workflowEngine
+    );
+
+    assert.equal(result.status.issueWorkflowConfigured, true);
+  });
+
+  it("should not initialize IssueWorkflow without an AI workflow engine", () => {
+    const { calls, dependencies } = createDependencies();
+
+    const result = bootstrap({
+      settings: createSettings(),
+      dependencies
+    });
+
+    assert.equal(calls.issueHandler, 1);
+    assert.equal(calls.issueWorkflow, 0);
+
+    assert.equal(result.issueWorkflow, null);
+    assert.equal(result.status.issueWorkflowConfigured, false);
+  });
+
+  it("should skip GitHub and IssueHandler when credentials are incomplete", () => {
+    const { calls, dependencies } = createDependencies();
+
+    const result = bootstrap({
+      settings: createSettings({
+        openai: "test-openai-key",
         githubToken: "",
         githubOwner: "test-owner",
         githubRepo: "test-repo"
@@ -223,8 +292,16 @@ describe("Application Bootstrap", () => {
 
     assert.equal(calls.githubClient, 0);
     assert.equal(calls.githubService, 0);
+    assert.equal(calls.issueHandler, 0);
+    assert.equal(calls.issueWorkflow, 0);
+
     assert.equal(result.githubRepositoryService, null);
+    assert.equal(result.issueHandler, null);
+    assert.equal(result.issueWorkflow, null);
+
     assert.equal(result.status.githubConfigured, false);
+    assert.equal(result.status.issueHandlerConfigured, false);
+    assert.equal(result.status.issueWorkflowConfigured, false);
   });
 
   it("should report agent execution as disabled", () => {

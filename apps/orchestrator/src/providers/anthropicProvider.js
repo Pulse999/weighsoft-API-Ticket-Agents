@@ -1,4 +1,3 @@
-
 import Anthropic from "@anthropic-ai/sdk";
 
 import { AIProvider } from "./providerInterface.js";
@@ -6,14 +5,16 @@ import { config } from "../config/env.js";
 import { withTimeout } from "../utils/withTimeout.js";
 
 export class AnthropicProvider extends AIProvider {
-  constructor({ client, model = "claude-sonnet-4-5" } = {}) {
+  constructor({ client, model = "claude-sonnet-5-5" } = {}) {
     super("Anthropic");
 
     this.model = model;
 
-    this.client = client ?? new Anthropic({
-      apiKey: config.providers.anthropicApiKey
-    });
+    this.client =
+      client ??
+      new Anthropic({
+        apiKey: config.providers.anthropicApiKey,
+      });
   }
 
   async generate(prompt, options = {}) {
@@ -21,22 +22,33 @@ export class AnthropicProvider extends AIProvider {
       throw new TypeError("Prompt must be a non-empty string.");
     }
 
+    if (
+      options.systemInstructions !== undefined &&
+      (typeof options.systemInstructions !== "string" ||
+        !options.systemInstructions.trim())
+    ) {
+      throw new TypeError("System instructions must be a non-empty string.");
+    }
+
     const model = options.model ?? this.model;
 
     return withTimeout(async (signal) => {
-      const response = await this.client.messages.create(
-        {
-          model,
-          max_tokens: options.maxTokens ?? 1024,
-          messages: [
-            {
-              role: "user",
-              content: prompt
-            }
-          ]
-        },
-        { signal }
-      );
+      const request = {
+        model,
+        max_tokens: options.maxTokens ?? 1024,
+        messages: [
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+      };
+
+      if (options.systemInstructions) {
+        request.system = options.systemInstructions;
+      }
+
+      const response = await this.client.messages.create(request, { signal });
 
       const content = response.content
         .filter((block) => block.type === "text")
@@ -47,7 +59,7 @@ export class AnthropicProvider extends AIProvider {
         provider: this.name,
         model,
         content,
-        usage: response.usage ?? null
+        usage: response.usage ?? null,
       };
     }, options.timeoutMs ?? config.safeguards.agentTimeoutMs);
   }

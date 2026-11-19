@@ -68,6 +68,18 @@ console.log(
   }`
 );
 
+console.log(
+  `Issue handler: ${
+    services.issueHandler ? "Ready" : "Unavailable"
+  }`
+);
+
+console.log(
+  `Issue workflow: ${
+    services.issueWorkflow ? "Ready" : "Unavailable"
+  }`
+);
+
 console.log("\nExecution Safeguards:");
 
 console.log(
