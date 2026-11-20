@@ -1,11 +1,12 @@
 
-name: Weighsoft API CI
+name: Weighsoft CI
 
 on:
   push:
     branches:
       - main
       - feature/weigh-ticket-api
+      - feature/agentic-orchestrator
 
   pull_request:
     branches:
@@ -15,9 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  api-tests:
     name: Run API Tests
-
     runs-on: ubuntu-latest
 
     services:
@@ -49,7 +49,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install API dependencies
         run: npm ci
 
       - name: Create test database table
@@ -68,5 +68,30 @@ jobs:
           );
           SQL
 
-      - name: Run automated tests
+      - name: Run API tests
+        run: npm test
+
+  orchestrator-tests:
+    name: Run Orchestrator Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/orchestrator
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/orchestrator/package-lock.json
+
+      - name: Install orchestrator dependencies
+        run: npm ci
+
+      - name: Run orchestrator tests
         run: npm test
