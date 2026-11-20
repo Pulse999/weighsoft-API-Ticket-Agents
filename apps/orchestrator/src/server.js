@@ -1,4 +1,3 @@
-
 import { createServer } from "node:http";
 
 export function createOrchestratorServer({
@@ -9,7 +8,10 @@ export function createOrchestratorServer({
     response.setHeader("Content-Type", "application/json");
     response.setHeader("Cache-Control", "no-store");
 
-    if (request.method === "GET" && request.url === "/health") {
+    if (
+      request.method === "GET" &&
+      new URL(request.url, "http://localhost").pathname === "/health"
+    ) {
       response.writeHead(200);
 
       response.end(
@@ -18,7 +20,7 @@ export function createOrchestratorServer({
           service: "weighsoft-agentic-orchestrator",
           environment: nodeEnv,
           agentExecutionEnabled,
-        })
+        }),
       );
 
       return;
