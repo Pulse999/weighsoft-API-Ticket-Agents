@@ -1,12 +1,15 @@
+
+cat > README.md <<'EOF'
 # Weighsoft Agentic SDLC — Weigh Ticket API
 
-[![Secret Scanning](https://img.shields.io/badge/security-Gitleaks%20configured-success)](#security-and-safeguards)
-[![Repository](https://img.shields.io/badge/repository-private-blue)](#project-overview)
-[![Project Status](https://img.shields.io/badge/status-design%20and%20development%20in%20progress-orange)](#project-status)
+[![Security](https://img.shields.io/badge/security-Gitleaks%20configured-success)]
+[![Tests](https://img.shields.io/badge/tests-138%20passing-success)]
+[![Deployment](https://img.shields.io/badge/deployment-Railway-blue)]
+[![Project](https://img.shields.io/badge/status-implemented-brightgreen)]
 
-An AI-assisted software development lifecycle (SDLC) system designed to coordinate software engineering tasks using OpenAI and Anthropic agents, with human approval, automated testing, security controls and cost limits.
+An AI-assisted software development lifecycle (SDLC) system that coordinates software engineering tasks using OpenAI and Anthropic providers, GitHub integration, automated testing, execution safeguards, audit logging and human approval controls.
 
-> **Project status:** This repository is currently in the design and setup stage. The repository, fine-grained GitHub token configuration and Gitleaks secret-scanning controls have been prepared. API development, agent orchestration and Railway deployment are planned implementation activities and must not be considered complete yet.
+> **Project status:** Core API and orchestrator implementation is complete and merged into `main`. Both automated test suites pass. The orchestrator is deployed to Railway and its production health endpoint has been verified. Autonomous execution remains disabled while final security validation and handover activities are completed.
 
 ---
 
@@ -14,88 +17,97 @@ An AI-assisted software development lifecycle (SDLC) system designed to coordina
 
 - [Project Overview](#project-overview)
 - [Objectives](#objectives)
-- [Proposed Architecture](#proposed-architecture)
+- [System Architecture](#system-architecture)
 - [Demonstration Application](#demonstration-application)
 - [API Specification](#api-specification)
 - [Agentic SDLC Workflow](#agentic-sdlc-workflow)
+- [AI Provider Integration](#ai-provider-integration)
+- [GitHub Integration](#github-integration)
 - [Security and Safeguards](#security-and-safeguards)
-- [Budget and Usage Limits](#budget-and-usage-limits)
+- [Budget and Reliability Controls](#budget-and-reliability-controls)
 - [Technology Stack](#technology-stack)
 - [Repository Structure](#repository-structure)
 - [Environment Configuration](#environment-configuration)
 - [Development and Testing](#development-and-testing)
 - [Deployment](#deployment)
-- [Project Status](#project-status)
+- [Project Status and Limitations](#project-status-and-limitations)
 - [Contributing and Change Management](#contributing-and-change-management)
-- [Disclaimer](#disclaimer)
+- [Documentation](#documentation)
 
 ---
 
 ## Project Overview
 
-The Weighsoft Agentic SDLC project explores how AI agents can participate in a controlled software development lifecycle.
+The Weighsoft Agentic SDLC project demonstrates how AI agents can participate in a controlled software development lifecycle.
 
-The system is designed around an orchestrator that coordinates two AI providers:
+A central orchestrator coordinates AI providers, processes GitHub Issues and manages a seven-phase development workflow. Execution controls, retry policies, budget limits, audit logging and approval gates are used to keep automation within defined boundaries.
 
-- **OpenAI:** Proposed primary agent for requirements interpretation, design and code generation.
-- **Anthropic:** Proposed independent reviewer and alternative provider for fallback operations.
+The demonstration application is a Weigh Ticket REST API that records vehicle weights and calculates net weight.
 
-The agents will work through defined development phases, while the orchestrator enforces permissions, spending limits, retry policies and execution rules.
-
-The demonstration application is a Weigh Ticket REST API that calculates the net weight of a vehicle load using gross and tare measurements.
-
-The objective is not unrestricted autonomous development. It is to demonstrate how AI-assisted engineering can operate within a controlled, auditable and human-supervised environment.
+The objective is not unrestricted autonomous development. The project demonstrates AI-assisted engineering under human supervision, with security, reliability and accountability as core requirements.
 
 ## Objectives
 
 - Coordinate AI-assisted software development through a central orchestrator.
-- Integrate OpenAI and Anthropic API services.
-- Generate and review application changes through GitHub.
-- Validate generated code using automated tests and linting.
-- Require human approval before pull requests are merged.
-- Deploy the approved application through Railway.
-- Process GitHub Issues as controlled maintenance requests.
-- Monitor API usage, estimated costs and agent decisions.
-- Prevent secret leakage, excessive spending and unauthorised actions.
+- Integrate OpenAI and Anthropic providers.
+- Support provider fallback and retry handling.
+- Process labelled GitHub Issues as maintenance requests.
+- Coordinate a seven-phase SDLC workflow.
+- Apply execution controls and configurable usage limits.
+- Record structured audit information.
+- Validate application behaviour through automated tests.
+- Deploy application services through Railway.
+- Require appropriate human approval before deployment activities.
 
-## Proposed Architecture
+## System Architecture
 
-The system is designed around the following components:
+The system contains two main application services and supporting integrations.
 
 | Component | Responsibility |
 |---|---|
-| SDLC Orchestrator | Coordinates phases, providers, retries, budgets and execution |
-| OpenAI Agent | Assists with requirements, design and code generation |
-| Anthropic Agent | Reviews generated work and provides provider fallback |
-| Weigh Ticket API | Demonstrates the application being developed |
-| GitHub Integration | Creates branches, commits, issues and pull requests |
-| Test and Validation Layer | Runs automated tests and code-quality checks |
-| Railway | Hosts the approved application |
-| Run Logger | Records provider usage, decisions, tokens and estimated costs |
-| Safeguard Controller | Enforces permissions, allowlisted actions and the kill switch |
+| Weigh Ticket API | Provides REST endpoints for weigh ticket operations |
+| PostgreSQL | Persists weigh ticket records |
+| SDLC Orchestrator | Coordinates AI-assisted workflow execution |
+| OpenAI Provider | Provides AI generation and review capabilities |
+| Anthropic Provider | Provides alternative provider and fallback capabilities |
+| Provider Manager | Coordinates providers, retries and fallback |
+| GitHub Integration | Retrieves repository information and labelled Issues |
+| Issue Workflow | Validates and prepares Issues for workflow processing |
+| Workflow Engine | Coordinates the seven SDLC phases |
+| Agent Guard | Controls whether agent execution is enabled |
+| Budget Limiter | Enforces configured execution and retry limits |
+| Audit Logger | Records structured execution events |
+| Railway | Hosts the deployed application services |
 
-The architecture and integrations are proposed design components until implemented and tested.
+The API and orchestrator are separate Node.js services.
 
 ## Demonstration Application
 
 The demonstration application is a REST API for recording vehicle weigh tickets.
 
-A ticket contains a gross weight and a tare weight. The system calculates net weight using:
+A ticket contains:
+- Gross weight in kilograms.
+- Tare weight in kilograms.
+- Calculated net weight in kilograms.
+
+The calculation is:
 
 `net_weight_kg = gross_weight_kg - tare_weight_kg`
 
-The API must reject invalid measurements, including negative values and tare weights greater than gross weights.
+The API validates weight values and rejects invalid measurements, including negative weights and gross weights lower than tare weights.
 
-### API Specification
+## API Specification
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health` | Check application health |
+| GET | `/health` | Check API health |
 | POST | `/tickets` | Create a weigh ticket |
-| GET | `/tickets` | Retrieve all tickets |
-| GET | `/tickets/{id}` | Retrieve a ticket by its ID |
+| GET | `/tickets` | Retrieve tickets |
+| GET | `/tickets/:id` | Retrieve a ticket by ID |
 
-**Example request — POST `/tickets`**
+### Example request
+
+`POST /tickets`
 
 ```json
 {
@@ -104,7 +116,7 @@ The API must reject invalid measurements, including negative values and tare wei
 }
 ```
 
-**Illustrative successful response**
+### Illustrative response
 
 ```json
 {
@@ -115,217 +127,285 @@ The API must reject invalid measurements, including negative values and tare wei
 }
 ```
 
-The response is an example of the intended API contract, not evidence of a currently running endpoint.
+The returned ID and response structure are illustrative; actual values depend on the database response.
 
 ## Agentic SDLC Workflow
 
-The proposed lifecycle consists of seven phases:
+The orchestrator defines seven development phases:
 
-1. **Requirements:** Interpret the request and define acceptance criteria.
-2. **Design:** Propose the API, data model and implementation structure.
-3. **Build:** Generate application code on a feature branch.
-4. **Test:** Run automated tests and linting.
-5. **Review:** Use the second AI provider for independent review and open a pull request.
-6. **Deploy:** Deploy only after the required human approval and merge.
-7. **Maintain:** Process approved GitHub Issues through the same controlled workflow.
+1. **Requirements:** Interpret the request and establish requirements.
+2. **Design:** Develop the proposed solution design.
+3. **Build:** Generate implementation changes.
+4. **Test:** Validate the implementation.
+5. **Review:** Review generated work and process feedback.
+6. **Deploy:** Await the required approval before deployment.
+7. **Maintain:** Handle subsequent maintenance requests.
 
-Automated testing and human approval are mandatory gates. Failed tests and rejected pull requests return to the appropriate development phase. A maximum of three retries is proposed for each phase.
+The workflow supports review feedback and controlled review cycles. It can stop when approval is required or when configured review limits are reached.
+
+A complete autonomous Issue-to-pull-request-to-deployment execution has not been demonstrated as part of the current project evidence.
+
+## AI Provider Integration
+
+The orchestrator supports:
+
+- OpenAI provider integration.
+- Anthropic provider integration.
+- A provider manager for primary and fallback handling.
+- Retry handling for eligible temporary failures.
+- Error classification for provider requests.
+- Operation timeouts.
+- Separation of trusted instructions from untrusted prompt content.
+
+Provider availability depends on valid credentials and service configuration.
+
+## GitHub Integration
+
+GitHub integration uses Octokit to interact with the configured repository.
+
+The implementation supports:
+- Authenticated GitHub client configuration.
+- Repository information retrieval.
+- Open Issue retrieval.
+- Issue filtering using labels.
+- Retrieval and validation of individual Issues.
+- Preparation of Issues for orchestrator processing.
+
+The Issue workflow uses the `agent` label for identifying eligible work.
+
+Issue descriptions are treated as untrusted input. The default Issue processing mode is dry-run, which prepares the requirements without starting the SDLC workflow.
 
 ## Security and Safeguards
 
-Security is a core requirement of this project.
+Security controls include:
 
-### Secret Management
+### Secret management
 
-- API keys and GitHub tokens must be stored in environment variables.
-- `.env` files must never be committed.
-- `.env.example` may contain variable names and placeholder values only.
-- Gitleaks is used for secret detection.
-- Local pre-commit scanning is configured to detect staged secrets.
-- A GitHub Actions workflow provides repository-level scanning.
+- Credentials are supplied through environment variables.
+- Local `.env` files must not be committed.
+- `.env.example` contains placeholders only.
+- Gitleaks scans staged changes before commits.
+- Repository-level secret scanning is configured through GitHub Actions.
 
-### GitHub Access Control
+### Agent execution controls
 
-The project uses a fine-grained GitHub Personal Access Token restricted to the project repository.
+- `AGENT_ENABLED` controls agent execution.
+- Execution is disabled by default in the production deployment.
+- Issue processing defaults to dry-run mode.
+- Invalid dry-run values are rejected.
+- Issue descriptions are treated as untrusted input.
+- Workflow approval states are used to control progression to deployment.
 
-Configured permissions:
+### Human approval
 
-- Contents: Read and write
-- Issues: Read and write
-- Pull requests: Read and write
-- Metadata: Read-only
+The workflow supports an approval state before deployment. Human oversight remains essential for reviewing generated changes and authorising sensitive operations.
 
-The token has a 30-day expiry. Its actual value must never be included in source code, documentation, screenshots or logs.
+### Security testing
 
-Branch protection enforcement for this private repository remains subject to an approved GitHub organisation or account arrangement.
+See [Security Testing Report](docs/SECURITY-TEST-REPORT.md) for the reviewed implementation, automated test scenarios, results and limitations.
 
-### Agent Execution Controls
+## Budget and Reliability Controls
 
-- Agents must not push directly to `main`.
-- Agents must not merge their own pull requests.
-- Human approval is required for every pull request.
-- Destructive operations must be prohibited.
-- Agent actions must be restricted to an explicit allowlist.
-- GitHub Issue content must be treated as untrusted input to reduce prompt-injection risk.
-- Generated code must pass tests and linting before a pull request can be created.
+The orchestrator includes configurable controls for:
 
-### Emergency Kill Switch
+- Maximum agent executions.
+- Maximum retries.
+- Provider request timeouts.
+- Retry eligibility and error classification.
+- Provider fallback.
+- Structured audit logging.
 
-The orchestrator will use:
-
-`AGENT_ENABLED=false`
-
-When disabled, the system must stop starting new agent work and prevent further agent execution at the next safe control point.
-
-## Budget and Usage Limits
-
-The following are **proposed initial limits**, pending approval and configuration by Weighsoft.
-
-| Limit | Proposed value |
-|---|---:|
-| OpenAI monthly budget | $10 USD |
-| Anthropic monthly budget | $10 USD |
-| Combined monthly budget | $20 USD |
-| Maximum tokens per run | 20,000 |
-| Maximum provider API calls per run | 20 |
-| Maximum retries per phase | 3 |
-| Provider request timeout | 60 seconds |
-
-The orchestrator must enforce per-run token and API-call limits. Provider-level monthly spending controls must also be configured. A notification threshold must not be treated as a hard spending cap.
-
-Fallback between providers must not reset the run's usage limits.
+Actual limits are determined by the environment configuration. Provider fallback does not represent unlimited usage; usage and cost monitoring remain important operational responsibilities.
 
 ## Technology Stack
 
-| Technology | Intended use |
+| Technology | Purpose |
 |---|---|
-| Node.js | Proposed API and orchestration runtime |
-| Express.js | Proposed REST API framework |
-| OpenAI API | AI agent integration |
-| Anthropic API | AI review and fallback |
+| Node.js | Application and orchestrator runtime |
+| Express.js | REST API and HTTP server |
+| PostgreSQL | Persistent application data |
+| `pg` | PostgreSQL connectivity |
+| OpenAI SDK | OpenAI integration |
+| Anthropic SDK | Anthropic integration |
+| Octokit | GitHub API integration |
+| Node.js test runner | Automated testing |
+| Supertest | HTTP API testing |
 | Git and GitHub | Version control and collaboration |
 | GitHub Actions | Automated repository checks |
 | Gitleaks | Secret detection |
-| Railway | Proposed application hosting |
-| Automated test framework | API and unit testing |
-
-The final framework and test tooling will be confirmed during implementation.
+| Railway | Application hosting |
 
 ## Repository Structure
-
-The following is the proposed repository layout. Directories will be added as implementation progresses.
 
 ```text
 weighsoft-API-Ticket-Agents/
 │
 ├── .github/
 │   └── workflows/
-│       └── gitleaks.yml
+│
+├── apps/
+│   └── orchestrator/
+│       ├── src/
+│       │   ├── config/
+│       │   ├── integrations/
+│       │   ├── logging/
+│       │   ├── orchestrator/
+│       │   ├── providers/
+│       │   ├── safeguards/
+│       │   └── utils/
+│       ├── tests/
+│       ├── .env.example
+│       └── package.json
 │
 ├── docs/
-│   ├── architecture/
-│   ├── diagrams/
-│   ├── api-specification/
-│   ├── risk-register/
-│   └── logbook/
+│   └── SECURITY-TEST-REPORT.md
 │
 ├── src/
-│   ├── api/
-│   ├── agents/
-│   ├── orchestrator/
-│   ├── integrations/
-│   ├── safeguards/
-│   └── logging/
+│   └── API application files
 │
 ├── tests/
 │
 ├── .env.example
 ├── .gitignore
-├── README.md
-└── package.json
+├── package.json
+└── README.md
 ```
+
+The structure above highlights the main project areas. Refer to the repository for the complete current file listing.
 
 ## Environment Configuration
 
-Sensitive values must be supplied through environment variables and must never be hardcoded.
+Sensitive values must be supplied through environment variables.
 
-The following names are proposed for the implementation:
+The orchestrator uses the following configuration names:
 
-```env
-PORT=3000
+| Variable | Purpose |
+|---|---|
+| `PORT` | HTTP server port |
+| `NODE_ENV` | Runtime environment |
+| `AGENT_ENABLED` | Enables or disables agent execution |
+| `GITHUB_TOKEN` | GitHub authentication |
+| `GITHUB_OWNER` | GitHub repository owner |
+| `GITHUB_REPO` | GitHub repository name |
+| `OPENAI_API_KEY` | OpenAI authentication |
+| `ANTHROPIC_API_KEY` | Anthropic authentication |
+| `MAX_AGENT_RUNS` | Optional execution limit |
+| `MAX_AGENT_RETRIES` | Optional retry limit |
+| `AGENT_TIMEOUT_MS` | Optional execution timeout |
+| `LOG_LEVEL` | Logging configuration |
 
-OPENAI_API_KEY=
-ANTHROPIC_API_KEY=
-GITHUB_TOKEN=
+Use the appropriate `.env.example` file as a reference for each service.
 
-AGENT_ENABLED=false
-```
-
-Create a local `.env` file for actual values once the approved credentials have been supplied.
-
-Do not put real credentials in `.env.example`.
+Never share real API keys, database credentials, tokens or production environment files.
 
 ## Development and Testing
 
-The planned development process is:
+Install dependencies from the project root:
 
-1. Clone the private repository.
-2. Install project dependencies once the application framework is established.
-3. Configure local environment variables using approved credentials.
-4. Implement the API and its validation rules.
-5. Write unit and integration tests.
-6. Run Gitleaks before committing.
-7. Push changes to a feature branch.
-8. Open a pull request for review.
-9. Obtain human approval before merging.
+```bash
+npm install
+```
 
-All implementation changes must be supported by test evidence.
+Install orchestrator dependencies:
+
+```bash
+cd apps/orchestrator
+npm install
+```
+
+Run the orchestrator tests:
+
+```bash
+cd apps/orchestrator
+npm test
+```
+
+Run the API tests from the repository root:
+
+```bash
+npm test
+```
+
+The API tests require access to the configured PostgreSQL database.
+
+### Recorded test results
+
+The test results verified on 30 November 2026 were:
+
+| Test suite | Passed | Failed |
+|---|---:|---:|
+| Orchestrator | 127 | 0 |
+| Weigh Ticket API | 11 | 0 |
+| **Total** | **138** | **0** |
+
+These results represent the recorded test run and should be refreshed when application code changes.
 
 ## Deployment
 
-Railway is the proposed hosting platform.
+The project uses Railway for hosting.
 
-Production credentials will be configured using Railway environment variables rather than committed configuration files.
+The API and orchestrator are configured as separate services.
 
-The deployment must be verified using the `/health` endpoint. A successful deployment should include evidence of the live API URL and a successful health check.
+The deployed orchestrator health endpoint is:
 
-Deployment is not yet complete.
+`https://serene-strength-production-5167d78b.up.railway.app/health`
 
-## Project Status
+The production health check returned:
 
-| Workstream | Status |
+- HTTP `200 OK`
+- Service status `healthy`
+- Environment `production`
+- Agent execution enabled `false`
+
+Production credentials are configured through Railway environment variables and must not be committed to the repository.
+
+Keep autonomous execution disabled until the remaining security and operational checks have been completed.
+
+## Project Status and Limitations
+
+| Workstream | Recorded status |
 |---|---|
-| Private GitHub repository | Complete |
-| Fine-grained GitHub PAT setup | Complete |
-| `.env` exclusion in `.gitignore` | Verified |
-| Gitleaks GitHub Actions scan | Configured |
-| Gitleaks local pre-commit scan | Tested successfully |
-| Requirements and API modelling | Submitted for review |
-| SDLC safeguards architecture | Submitted for review |
-| Full design document and logbook | In progress |
-| Core API development | Pending |
-| Agent orchestrator | Pending |
-| OpenAI and Anthropic credentials | Awaiting Weighsoft |
-| Provider budget approval | Awaiting Weighsoft |
-| Enforced branch protection | Awaiting approved repository arrangement |
-| Railway deployment | Pending |
-| End-to-end demonstration | Pending |
+| GitHub repository and branch workflow | Implemented |
+| Gitleaks scanning | Configured and tested |
+| Weigh Ticket API | Implemented and tested |
+| PostgreSQL integration | Implemented and tested |
+| OpenAI integration | Implemented and tested |
+| Anthropic integration | Implemented and tested |
+| Provider fallback and retry handling | Implemented and tested |
+| GitHub Issue integration | Implemented and tested |
+| Seven-phase workflow engine | Implemented and tested |
+| Execution safeguards and audit logging | Implemented and tested |
+| Railway orchestrator deployment | Health check verified |
+| Automated test suites | 138 tests passed |
+| Controlled security demonstration | Automated tests documented; further integration evidence outstanding |
+| Full autonomous Issue-to-deployment demonstration | Not demonstrated |
+| Final WIL handover | In progress |
+
+The current implementation and test results should not be interpreted as proof that every possible prompt injection is prevented or that autonomous production deployment has been validated.
 
 ## Contributing and Change Management
 
-All project changes should follow a controlled Git workflow:
+Project changes should follow a controlled Git workflow:
 
-- Create a feature branch for each change.
-- Keep commits focused and descriptive.
-- Run tests and security checks before opening a pull request.
-- Link pull requests to relevant GitHub Issues.
-- Request human review and approval.
-- Merge only after all required checks and approvals have passed.
+1. Create a feature branch.
+2. Make focused changes.
+3. Run relevant tests.
+4. Run security checks.
+5. Open a pull request.
+6. Obtain the required review and approval.
+7. Merge only after required checks pass.
 
-Direct changes to the protected production branch are not part of the intended workflow.
+Direct, unreviewed changes to `main` are discouraged.
 
-## Disclaimer
+## Documentation
 
-This repository is an academic and practical demonstration of AI-assisted software engineering with safeguards. Proposed controls, budgets and architecture decisions must be verified during implementation and approved where required by Weighsoft.
+Additional project documentation is maintained in the `docs/` directory.
 
-**The project prioritises controlled automation, security, transparency, cost management and human accountability.**
+- [Security Testing Report](docs/SECURITY-TEST-REPORT.md)
+
+Further technical and handover documentation will be added as part of the final project submission.
+
+---
+
+**Project principle:** Controlled automation, security, transparency, cost management and human accountability.
+EOF
