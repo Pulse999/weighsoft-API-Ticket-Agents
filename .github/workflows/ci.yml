@@ -24,20 +24,20 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: weighsoft_test
+          POSTGRES_PASSWORD: local_test_only_2026
           POSTGRES_DB: weighsoft_test
         ports:
-          - 5432:5432
+          - 5433:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d weighsoft_test"
+          --health-cmd "pg_isready -U weighsoft_test -d weighsoft_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
 
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/weighsoft_test
+      DATABASE_URL: postgresql://weighsoft_test:local_test_only_2026@127.0.0.1:5433/weighsoft_test
 
     steps:
       - name: Checkout repository
