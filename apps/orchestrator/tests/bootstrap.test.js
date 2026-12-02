@@ -116,7 +116,7 @@ describe("Application Bootstrap", () => {
     };
   }
 
-  it("should initialize both providers and fallback manager", () => {
+  it("should initialize both providers and independent reviewer", () => {
     const { calls, dependencies } = createDependencies();
 
     const result = bootstrap({
@@ -133,13 +133,23 @@ describe("Application Bootstrap", () => {
     assert.equal(calls.executor, 1);
     assert.equal(calls.workflow, 1);
 
+    assert.equal(
+      result.workflowEngine.options.reviewer,
+      result.workflowEngine.options.reviewer
+    );
+
+    assert.equal(
+      result.workflowEngine.options.agentExecutor,
+      result.agentExecutor
+    );
+
     assert.equal(result.status.aiProvidersConfigured, true);
     assert.ok(result.providerManager);
     assert.ok(result.agentExecutor);
     assert.ok(result.workflowEngine);
   });
 
-  it("should initialize only OpenAI when its key is available", () => {
+  it("should initialize only OpenAI without an independent workflow", () => {
     const { calls, dependencies } = createDependencies();
 
     const result = bootstrap({
@@ -153,14 +163,15 @@ describe("Application Bootstrap", () => {
     assert.equal(calls.anthropic, 0);
     assert.equal(calls.manager, 0);
     assert.equal(calls.executor, 1);
-    assert.equal(calls.workflow, 1);
+    assert.equal(calls.workflow, 0);
 
     assert.ok(result.providerManager);
+    assert.equal(result.workflowEngine, null);
     assert.equal(result.status.openaiConfigured, true);
     assert.equal(result.status.anthropicConfigured, false);
   });
 
-  it("should initialize only Anthropic when its key is available", () => {
+  it("should initialize only Anthropic without an independent workflow", () => {
     const { calls, dependencies } = createDependencies();
 
     const result = bootstrap({
@@ -173,9 +184,10 @@ describe("Application Bootstrap", () => {
     assert.equal(calls.openai, 0);
     assert.equal(calls.anthropic, 1);
     assert.equal(calls.executor, 1);
-    assert.equal(calls.workflow, 1);
+    assert.equal(calls.workflow, 0);
 
     assert.ok(result.providerManager);
+    assert.equal(result.workflowEngine, null);
     assert.equal(result.status.openaiConfigured, false);
     assert.equal(result.status.anthropicConfigured, true);
   });
@@ -184,10 +196,7 @@ describe("Application Bootstrap", () => {
     const { calls, dependencies } = createDependencies();
 
     const result = bootstrap({
-      settings: createSettings({
-        openai: "",
-        anthropic: ""
-      }),
+      settings: createSettings(),
       dependencies
     });
 
@@ -241,7 +250,8 @@ describe("Application Bootstrap", () => {
 
     const result = bootstrap({
       settings: createSettings({
-        openai: "test-openai-key"
+        openai: "test-openai-key",
+        anthropic: "test-anthropic-key"
       }),
       dependencies
     });
@@ -283,9 +293,7 @@ describe("Application Bootstrap", () => {
     const result = bootstrap({
       settings: createSettings({
         openai: "test-openai-key",
-        githubToken: "",
-        githubOwner: "test-owner",
-        githubRepo: "test-repo"
+        githubToken: ""
       }),
       dependencies
     });

@@ -1,4 +1,3 @@
-
 import { config } from "./config/env.js";
 
 // AI providers
@@ -16,10 +15,7 @@ import { createGitHubClient } from "./integrations/githubClient.js";
 import { GitHubRepositoryService } from "./integrations/githubRepositoryService.js";
 import { IssueHandler } from "./integrations/issueHandler.js";
 
-export function bootstrap({
-  settings = config,
-  dependencies = {}
-} = {}) {
+export function bootstrap({ settings = config, dependencies = {} } = {}) {
   const {
     OpenAI = OpenAIProvider,
     Anthropic = AnthropicProvider,
@@ -29,47 +25,50 @@ export function bootstrap({
     createGitHubClient: createClient = createGitHubClient,
     GitHubService = GitHubRepositoryService,
     IssueHandlerClass = IssueHandler,
-    IssueWorkflowClass = IssueWorkflow
+    IssueWorkflowClass = IssueWorkflow,
   } = dependencies;
 
   let providerManager = null;
   let agentExecutor = null;
   let workflowEngine = null;
+  let reviewer = null;
   let githubRepositoryService = null;
   let issueHandler = null;
   let issueWorkflow = null;
 
   // Initialize available AI providers.
-  const openaiConfigured = Boolean(
-    settings.providers.openaiApiKey
-  );
+  const openaiConfigured = Boolean(settings.providers.openaiApiKey);
 
-  const anthropicConfigured = Boolean(
-    settings.providers.anthropicApiKey
-  );
+  const anthropicConfigured = Boolean(settings.providers.anthropicApiKey);
 
-  const aiProvidersConfigured =
-    openaiConfigured || anthropicConfigured;
+  const aiProvidersConfigured = openaiConfigured || anthropicConfigured;
 
   const openai = openaiConfigured ? new OpenAI() : null;
   const anthropic = anthropicConfigured ? new Anthropic() : null;
 
-  if (openai && anthropic) {
+    if (openai && anthropic) {
     providerManager = new Manager({
       primary: openai,
       fallback: anthropic
     });
+
+    // Use the opposite provider for independent reviews.
+    reviewer = anthropic;
   } else if (openai || anthropic) {
     providerManager = openai ?? anthropic;
   }
 
-  if (providerManager) {
+    if (providerManager) {
     agentExecutor = new Executor({
       providerManager
     });
+  }
 
+  // Independent review requires both AI providers.
+  if (agentExecutor && reviewer) {
     workflowEngine = new Workflow({
-      agentExecutor
+      agentExecutor,
+      reviewer
     });
   }
 
@@ -83,11 +82,11 @@ export function bootstrap({
     const githubClient = createClient();
 
     githubRepositoryService = new GitHubService({
-      client: githubClient
+      client: githubClient,
     });
 
     issueHandler = new IssueHandlerClass({
-      repositoryService: githubRepositoryService
+      repositoryService: githubRepositoryService,
     });
   }
 
@@ -95,7 +94,7 @@ export function bootstrap({
   if (issueHandler && workflowEngine) {
     issueWorkflow = new IssueWorkflowClass({
       issueHandler,
-      workflowEngine
+      workflowEngine,
     });
   }
 
@@ -113,7 +112,7 @@ export function bootstrap({
       githubConfigured,
       issueHandlerConfigured: Boolean(issueHandler),
       issueWorkflowConfigured: Boolean(issueWorkflow),
-      agentExecutionEnabled: settings.agentEnabled
-    }
+      agentExecutionEnabled: settings.agentEnabled,
+    },
   };
 }

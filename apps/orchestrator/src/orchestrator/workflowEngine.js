@@ -72,11 +72,16 @@ deployment or any other external action.
 export class WorkflowEngine {
   constructor({
     agentExecutor,
+    reviewer,
     approvalGate = async () => false,
     maxReviewCycles = 2,
   }) {
     if (!agentExecutor || typeof agentExecutor.execute !== "function") {
       throw new TypeError("A valid agent executor is required.");
+    }
+
+    if (!reviewer || typeof reviewer.review !== "function") {
+      throw new TypeError("A valid independent reviewer is required.");
     }
 
     if (typeof approvalGate !== "function") {
@@ -90,6 +95,7 @@ export class WorkflowEngine {
     }
 
     this.agentExecutor = agentExecutor;
+    this.reviewer = reviewer;
     this.approvalGate = approvalGate;
     this.maxReviewCycles = maxReviewCycles;
   }
@@ -139,10 +145,16 @@ ${JSON.stringify(
 )}
 `;
 
-      const result = await this.agentExecutor.execute(prompt, {
-        task: phase,
-        systemInstructions,
-      });
+      const result =
+        phase === "review"
+          ? await this.reviewer.review(prompt, {
+              task: phase,
+              systemInstructions,
+            })
+          : await this.agentExecutor.execute(prompt, {
+              task: phase,
+              systemInstructions,
+            });
 
       if (
         !result ||
